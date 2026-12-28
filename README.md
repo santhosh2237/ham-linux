@@ -5,7 +5,7 @@ Ham is a desktop assistant for Linux and Windows. It takes typed or spoken reque
 ## Download Ham
 
 - **Windows:** [Download Ham.exe](https://github.com/santhosh2237/ham-linux/releases/latest/download/Ham.exe), then open the downloaded file.
-- **Linux:** [Download Ham-Linux.tar.gz](https://github.com/santhosh2237/ham-linux/releases/latest/download/Ham-Linux.tar.gz), extract it, open a terminal in the extracted folder, and run:
+- **Linux:** [Download Ham-Linux.tar.gz](https://github.com/santhosh2237/ham-linux/releases/download/v0.1.1/Ham-Linux.tar.gz), extract it, open a terminal in the extracted folder, and run:
 
 ```bash
 ./install.sh
