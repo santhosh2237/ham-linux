@@ -1,6 +1,6 @@
 [project]
 name = "ham-linux"
-version = "0.1.0"
+version = "0.1.1"
 description = "A voice-controlled desktop assistant for Linux and Windows"
 requires-python = ">=3.10"
 dependencies = [

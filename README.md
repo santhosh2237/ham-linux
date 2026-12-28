@@ -13,8 +13,6 @@ Ham is a desktop assistant for Linux and Windows. It takes typed or spoken reque
 
 The Linux installer needs Python 3.10+ and Tk support. It installs Ham for the current user and adds it to the applications menu. To uninstall, run `./uninstall.sh`; saved provider settings are kept.
 
-## Connect an AI provider
-
 ## Windows
 
 Download the latest `Ham.exe` from the repository's **Releases** page and run it. It is a standalone, windowed application and does not require a separate Python installation. The Windows build is produced by GitHub Actions on version tags (`v*`); builds from the Actions tab are also available as downloadable artifacts.
@@ -26,19 +24,15 @@ Windows supports launching apps available on `PATH` (including common Chrome, Ed
 In the app's **AI setup** area, configure either:
 
 - **Ollama:** API address `http://localhost:11434`, model `llama3.2`, and no API key. Install Ollama and download the model first: `ollama pull llama3.2`.
-- **OpenAI-compatible API:** enter the provider's API address, model name, and API key.
+- **OpenAI:** Ham fills in the API address and `gpt-4o-mini` model; paste your OpenAI API key.
+- **OpenRouter:** choose OpenRouter, then paste its API key and choose a model.
+- **Another OpenAI-compatible service:** choose Custom, then enter its base API address, model name, and key if required. Enter the base URL (usually ending in `/v1`), not `/chat/completions`.
 
-Choose **Save settings**. Settings are stored for the current user (`~/.config/ham` on Linux or `%APPDATA%\\ham` on Windows). Requests go to the provider address you configure; local Ollama keeps requests on your machine.
+An API key is tied to its provider; a key alone cannot identify the service or make incompatible APIs work. Choose the matching provider and model. Choose **Save settings** when done. Settings are stored for the current user (`~/.config/ham` on Linux or `%APPDATA%\ham` on Windows). Requests go to the provider address you configure; local Ollama keeps requests on your machine.
 
 ## Voice input
 
-Voice recognition uses Vosk locally. Linux users can install the optional voice packages into Ham's environment:
-
-```bash
-~/.local/share/ham/venv/bin/pip install -e '.[voice]'
-```
-
-The Windows standalone build includes the voice-recognition runtime. Both platforms also need a Vosk speech model, downloaded from [Vosk models](https://alphacephei.com/vosk/models). Set `HAM_VOSK_MODEL` to the extracted model folder before launching Ham. Without a configured model, use the app's text box.
+Voice recognition uses Vosk locally. The Linux installer and Windows app include the voice runtime. Linux microphone capture also needs the system PortAudio library (often called `libportaudio2` or `portaudio`). The first time you press **Listen**, Ham asks permission to download a small English speech model from [Vosk models](https://alphacephei.com/vosk/models). The download is stored on your computer, and microphone audio stays local. You can also choose an already-downloaded model folder in the app.
 
 ## Supported actions and safety
 

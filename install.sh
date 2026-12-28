@@ -32,7 +32,11 @@ cp "$SCRIPT_DIR/pyproject.toml" "$SOURCE_DIR/"
 if [ ! -x "$APP_DIR/venv/bin/python" ]; then
     python3 -m venv "$APP_DIR/venv"
 fi
-"$APP_DIR/venv/bin/python" -m pip install --upgrade "$SOURCE_DIR"
+"$APP_DIR/venv/bin/python" -m pip install --upgrade "$SOURCE_DIR[voice]"
+if ! "$APP_DIR/venv/bin/python" -c 'import sounddevice' >/dev/null 2>&1; then
+    echo "Ham is installed, but microphone input needs your distribution's PortAudio runtime." >&2
+    echo "Install the package commonly named libportaudio2 or portaudio, then restart Ham." >&2
+fi
 
 cp "$SCRIPT_DIR/ham.svg" "$ICON_DIR/ham.svg"
 

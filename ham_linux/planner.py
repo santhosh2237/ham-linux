@@ -7,6 +7,12 @@ import httpx
 from .config import load_settings
 
 
+PROVIDER_PRESETS = {
+    "Ollama": ("http://localhost:11434", "llama3.2"),
+    "OpenAI": ("https://api.openai.com/v1", "gpt-4o-mini"),
+    "OpenRouter": ("https://openrouter.ai/api/v1", "openai/gpt-4o-mini"),
+}
+
 SYSTEM_COMMANDS = (
     "No system commands are supported on Windows. Do not return a system action."
     if sys.platform == "win32"
@@ -25,25 +31,53 @@ For conversational text, use {{"action":"say","message":"..."}}.
 """
 
 
+def _resolve_provider(settings: dict[str, str]) -> tuple[str, str, str, str]:
+    api_key = settings.get("api_key") or os.getenv("OPENAI_API_KEY", "")
+    configured_base = settings.get("api_base") or os.getenv("HAM_API_BASE")
+    provider = settings.get("provider") or os.getenv("HAM_PROVIDER")
+
+    if not provider:
+        if api_key and configured_base in (None, "", PROVIDER_PRESETS["Ollama"][0]):
+            provider = "OpenAI"
+        elif not api_key and configured_base in (None, "", PROVIDER_PRESETS["Ollama"][0]):
+            provider = "Ollama"
+        else:
+            provider = "Custom"
+
+    if provider == "Ollama":
+        default_base, default_model = PROVIDER_PRESETS["Ollama"]
+        api_key = ""
+    elif provider in ("OpenAI", "OpenRouter"):
+        default_base, default_model = PROVIDER_PRESETS[provider]
+        if configured_base == PROVIDER_PRESETS["Ollama"][0]:
+            configured_base = None
+    else:
+        default_base, default_model = "", ""
+
+    base = configured_base or default_base
+    model = settings.get("model") or os.getenv("HAM_MODEL")
+    if provider == "OpenAI" and model == PROVIDER_PRESETS["Ollama"][1] and configured_base is None:
+        model = None
+    model = model or default_model
+    if not base:
+        raise RuntimeError("Enter an API address for the selected custom provider.")
+    if not model:
+        raise RuntimeError("Enter a model name for the selected provider.")
+    return provider, base, model, api_key
+
+
+def _compatible_chat_url(base: str) -> str:
+    endpoint = base.rstrip("/")
+    if endpoint.endswith("/chat/completions"):
+        return endpoint
+    return f"{endpoint}/chat/completions"
+
+
 def plan(text: str, timeout: float = 30.0) -> list[dict]:
     settings = load_settings()
-    api_key = os.getenv("OPENAI_API_KEY") or settings.get("api_key", "")
-    model = os.getenv("HAM_MODEL") or settings.get("model") or ("gpt-4o-mini" if api_key else "llama3.2")
-    base = os.getenv("HAM_API_BASE") or settings.get("api_base")
+    provider, base, model, api_key = _resolve_provider(settings)
 
-    if api_key:
-        base = base or "https://api.openai.com/v1"
-        payload = {
-            "model": model,
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": text},
-            ],
-            "response_format": {"type": "json_object"},
-        }
-        headers = {"Authorization": f"Bearer {api_key}"}
-    else:
-        base = base or "http://localhost:11434"
+    if provider == "Ollama":
         payload = {
             "model": model,
             "messages": [
@@ -53,29 +87,35 @@ def plan(text: str, timeout: float = 30.0) -> list[dict]:
             "stream": False,
             "format": "json",
         }
+        url = f"{base.rstrip('/')}/api/chat"
         headers = {}
+    else:
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": text},
+            ],
+        }
+        url = _compatible_chat_url(base)
+        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
 
     try:
         response = httpx.post(
-            f"{base.rstrip('/')}/chat/completions",
+            url,
             headers=headers,
             json=payload,
             timeout=timeout,
         )
     except httpx.RequestError:
-        response = None
-        if not api_key:
-            try:
-                response = httpx.post(
-                    f"{base.rstrip('/')}/api/chat",
-                    json=payload,
-                    timeout=timeout,
-                )
-            except httpx.RequestError:
-                pass
-
-    if response is None:
-        raise RuntimeError("No AI backend is available. Start Ollama or set OPENAI_API_KEY.")
+        if provider == "Ollama":
+            raise RuntimeError("Ollama is not reachable. Start Ollama and confirm its API address.")
+        raise RuntimeError("Could not reach the selected AI provider. Check its API address and internet connection.")
+    if response.status_code == 404:
+        raise RuntimeError(
+            "The provider returned 404. Check the selected provider, API address, and model name. "
+            "For OpenAI-compatible APIs, enter the base URL (usually ending in /v1), not a full endpoint."
+        )
     if response.status_code >= 400:
         raise RuntimeError(f"AI backend returned HTTP {response.status_code}: {response.text[:200]}")
 
