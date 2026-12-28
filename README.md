@@ -2,15 +2,18 @@
 
 Ham is a desktop assistant for Linux and Windows. It takes typed or spoken requests and performs a limited set of approved actions; it does not run arbitrary AI-generated shell commands.
 
-## Linux
+## Download Ham
 
-Download and extract the source, then run:
+- **Windows:** [Download Ham.exe](https://github.com/santhosh2237/ham-linux/releases/latest/download/Ham.exe), then open the downloaded file.
+- **Linux:** [Download Ham-Linux.tar.gz](https://github.com/santhosh2237/ham-linux/releases/latest/download/Ham-Linux.tar.gz), extract it, open a terminal in the extracted folder, and run:
 
 ```bash
 ./install.sh
 ```
 
-The user-level installer needs Python 3.10+ and Tk support. It creates a private virtual environment and adds Ham to the current user's applications menu. To uninstall, run `./uninstall.sh`; saved provider settings are kept.
+The Linux installer needs Python 3.10+ and Tk support. It installs Ham for the current user and adds it to the applications menu. To uninstall, run `./uninstall.sh`; saved provider settings are kept.
+
+## Connect an AI provider
 
 ## Windows
 
